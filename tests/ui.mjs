@@ -152,7 +152,7 @@ assert.equal(tools.get('read_surface_state').execute().shapeCount, before,
 assert.equal(elements.get('size').min, .8);
 assert.equal(elements.get('size').max, 4);
 assert.equal(elements.get('distance').min, 7);
-assert.equal(elements.get('distance').max, 16, 'zoom remains capped even with a larger setting');
+assert.equal(elements.get('distance').max, 18, 'zoom follows the configured maximum');
 assert.ok(!fs.readFileSync('site/index.html', 'utf8').includes('data-add="spike"'));
 console.log('PASS settings limits, cylinder primitive UI, and removed spike UI');
 for (const mode of ['cylinder', 'torus', 'sheets']) {
