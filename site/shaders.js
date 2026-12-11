@@ -54,10 +54,36 @@ vec3 worldVector(vec3 v, vec4 ra, vec4 rb) {
   float x1 = v.x, y1 = cx * v.y - sx * v.z, z1 = sx * v.y + cx * v.z, x2 = cy * x1 + sy * z1, z2 = -sy * x1 + cy * z1;
   return vec3(cz * x2 - sz * y1, sz * x2 + cz * y1, z2);
 }
+vec4 solid(float type, vec3 p, float size, float w) {
+  if (type > 11.5) {
+    vec4 best = vec4(-1e9);
+    for (int i = 0; i < 4; i++) {
+      vec4 r = i == 0 ? vec4(1.) : i == 1 ? vec4(1.,-1.,1.,-1.) : i == 2 ? vec4(1.,1.,-1.,-1.) : vec4(1.,-1.,-1.,1.);
+      float v = dot(r, vec4(p, w)), d = (abs(v) - size * 1.1) / 1.7320508;
+      float h = clamp(.5 + .5 * (d - best.x) / .35, 0., 1.);
+      best = mix(best, vec4(d, r.xyz * (v < 0. ? -1. : 1.) / 1.7320508), h); best.x += .35 * h * (1. - h);
+    }
+    return best;
+  }
+  float n = type < 8.5 ? 5. : type < 9.5 ? 6. : type < 10.5 ? 8. : 3.; bool o = n > 3.5;
+  float D = o ? 1. / sqrt(cos(6.2831853 / n)) : 1.4142136, rho = o ? sqrt(D * D - 1.) : 1.7320508, c = cos(3.1415927 / n);
+  float rc = o ? D * c - sqrt(D * D * c * c - 1.) : .5176381, k = size / rc, sg = o ? -1. : 1.;
+  vec2 q = p.xy / k; float l = max(length(q), .000001), a = o ? l - rc : -1e9; vec2 g = q / l;
+  for (int i = 0; i < 8; i++) {
+    if (float(i) >= n) break;
+    float t = 6.2831853 * float(i) / n + 1.5707963; vec2 e = q + sg * D * vec2(cos(t), sin(t));
+    float m = max(length(e), .000001), d = sg * (m - rho);
+    if (d > a) { a = d; g = sg * e / m; }
+  }
+  a *= k; float b = abs(p.z) - .5, zs = p.z < 0. ? -1. : 1.; vec2 u = max(vec2(a, b), 0.); float len = length(u);
+  if (len > .000001) return vec4(len, u.x / len * g, u.y / len * zs);
+  return a >= b ? vec4(a, g, 0.) : vec4(b, 0., 0., zs);
+}
 // 0 handle, 1 bump, 2 bowl, 3 ring, 4 plane, 5 cube, 6 sphere, 7 cylinder.
 vec4 shapeField(vec4 o, vec4 sp, vec4 ra, vec4 rb, vec3 p) {
   float type = o.z, stretch = max(.05, sp.x), scale = min(1., stretch); vec3 q = localPoint(p, o, sp, ra, rb); float zz = q.z / stretch, round = min(max(0.,sp.y)*.5,o.w*.45); vec4 t;
-  if (type < .5) t = tor(vec3(q.xy, zz), o.w, max(.6, o.w * .29), true);
+  if (type > 7.5) t = solid(type, vec3(q.xy, zz), o.w, rb.z);
+  else if (type < .5) t = tor(vec3(q.xy, zz), o.w, max(.6, o.w * .29), true);
   else if (type > 2.5 && type < 3.5) t = tor(vec3(q.xy, zz), o.w, max(.6, o.w * .29), false);
   else if (type > 3.5 && type < 4.5) t = roundedBox(vec3(q.xy, zz), vec3(o.w, o.w, .13), .06);
   else if (type > 4.5 && type < 5.5) t = roundedBox(vec3(q.xy, zz), vec3(o.w * .55-round), round);

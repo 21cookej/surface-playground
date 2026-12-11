@@ -8,7 +8,7 @@ export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * 
 ];
 export const norm = a => mul(a, 1 / Math.max(1e-12, Math.hypot(...a)));
 export const SHAPE_TYPES = ['handle', 'bump', 'bowl', 'ring', 'plane', 'cube', 'sphere',
-  'cylinder'
+  'cylinder', 'pentagon', 'hexagon', 'octagon', 'triangle', 'tesseract'
 ];
 export const MAX_SHAPES = 10; // Keep in sync with the worker and GLSL fixed arrays.
 // `default` is deliberately stored rather than inferred from a particular hex value:
@@ -126,12 +126,46 @@ export function hasCustomMaterial(o) {
   return operationOf(o) === 'additive' && isCustomColor(o.color);
 }
 
+// 8-10: right-angled hyperbolic 5/6/8-gon plates (Poincare disk outline).
+// 11: right-angled elliptic triangle plate (stereographic outline).
+// 12: a 3D slice at height w through a tilted 4D cube.
+export function solid(type, x, y, z, size, w) {
+  if (type === 12) {
+    let best = -1e9, g = [0, 0, 0];
+    for (const [a, b, c, e] of [[1, 1, 1, 1], [1, -1, 1, -1], [1, 1, -1, -1], [1, -1, -1, 1]]) {
+      const v = a * x + b * y + c * z + e * w, sign = v < 0 ? -1 : 1, d = (Math.abs(v) - size * 1.1) / Math.sqrt(3);
+      // Rounded maximum: sharp creases make surface projection zigzag.
+      const k = .35, h = Math.max(0, Math.min(1, .5 + .5 * (d - best) / k));
+      best = best * (1 - h) + d * h + k * h * (1 - h);
+      g = g.map((n, i) => n * (1 - h) + [a, b, c][i] * sign / Math.sqrt(3) * h);
+    }
+    return [best, ...g];
+  }
+  const n = type === 8 ? 5 : type === 9 ? 6 : type === 10 ? 8 : 3, out = n > 3;
+  const D = out ? 1 / Math.sqrt(Math.cos(2 * Math.PI / n)) : Math.SQRT2, rho = out ? Math.sqrt(D * D - 1) : Math.sqrt(3);
+  const c = Math.cos(Math.PI / n), rc = out ? D * c - Math.sqrt(D * D * c * c - 1) : (Math.sqrt(6) - Math.SQRT2) / 2;
+  const k = size / rc, px = x / k, py = y / k, l = Math.max(1e-9, Math.hypot(px, py));
+  let a = out ? l - rc : -Infinity, ax = px / l, ay = py / l;
+  for (let i = 0; i < n; i++) {
+    const t = 2 * Math.PI * i / n + Math.PI / 2, sign = out ? -1 : 1;
+    const qx = px + sign * D * Math.cos(t), qy = py + sign * D * Math.sin(t), q = Math.max(1e-9, Math.hypot(qx, qy));
+    const d = out ? rho - q : q - rho;
+    if (d > a) { a = d; ax = sign * qx / q; ay = sign * qy / q; }
+  }
+  a *= k;
+  const b = Math.abs(z) - .5, oa = Math.max(a, 0), ob = Math.max(b, 0), len = Math.hypot(oa, ob), zs = Math.sign(z) || 1;
+  if (len > 1e-9) return [len, oa / len * ax, oa / len * ay, ob / len * zs];
+  return a >= b ? [a, ax, ay, 0] : [b, 0, 0, zs];
+}
+
 function shapeField(o, x, y, z) {
   const [rx, ry, rz] = localPoint(x, y, z, o), stretch = Math.max(.05, o.strength), scale = Math
     .min(1, stretch), zz = rz / stretch;
   const round = Math.min(Math.max(0, o.blend) * .5, o.size * .45);
   let t;
-  if (o.type === 'handle') t = torus(rx, ry, zz, o.size, Math.max(.6, o.size * .29), true);
+  const index = SHAPE_TYPES.indexOf(o.type);
+  if (index > 7) t = solid(index, rx, ry, zz, o.size, o.w || 0);
+  else if (o.type === 'handle') t = torus(rx, ry, zz, o.size, Math.max(.6, o.size * .29), true);
   else if (o.type === 'ring') t = torus(rx, ry, zz, o.size, Math.max(.6, o.size * .29), false);
   else if (o.type === 'plane') t = roundedBox(rx, ry, zz, o.size, o.size, .13, .06);
   else if (o.type === 'cube') t = roundedBox(rx, ry, zz, o.size * .55 - round, o.size * .55 - round, o.size * .55 - round,

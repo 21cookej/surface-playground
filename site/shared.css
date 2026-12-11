@@ -8,3 +8,6 @@ body #controls:not(#panel *),body #panel{position:fixed;left:24px;top:170px;widt
 body #controls[hidden],body #panel[hidden]{display:none}
 dialog.limits{max-height:85vh;width:min(520px,94vw);border:0;border-radius:10px}
 dialog.limits .row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:6px;margin:6px 0;font-size:13px;align-items:center}dialog.limits input{width:100%;min-width:0}
+header .header-actions a,header .view-switch button{white-space:nowrap}
+@media(max-width:1150px){header .subtitle{display:none}}
+@media(max-width:760px){body #controls:not(#panel *),body #panel{top:150px;left:12px;max-height:calc(100dvh - 220px)}header{padding:10px 12px;gap:8px}}

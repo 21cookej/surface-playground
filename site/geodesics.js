@@ -1,3 +1,4 @@
+import { solid, SHAPE_TYPES } from './surface.js';
 // Allocation-free intrinsic geodesic tracer. This deliberately mirrors the scalar
 // field contract in surface.js rather than importing its array-oriented helpers:
 // a normal trace evaluates the field hundreds of thousands of times.
@@ -27,7 +28,7 @@ function prepare(c) {
       rz = o.rotationZ ?? o.rotation ?? 0,
       type = o.type === 'handle' ? 0 : o.type === 'bump' ? 1 :
       o.type === 'bowl' ? 2 : o.type === 'ring' ? 3 : o.type === 'plane' ? 4 :
-      o.type === 'cube' ? 5 : o.type === 'sphere' ? 6 : 7,
+      o.type === 'cube' ? 5 : o.type === 'sphere' ? 6 : o.type === 'cylinder' ? 7 : SHAPE_TYPES.indexOf(o.type),
       s = Math.max(.05, o.strength),
       scale = Math.min(1, s);
     shape[k] = o.x;
@@ -47,6 +48,7 @@ function prepare(c) {
     shape[k + 13] = Math.sin(rz);
     shape[k + 14] = scale;
     shape[k + 15] = (type === 2 ? -1 : 1) * o.size * .28;
+    shape[k + 16] = o.w || 0;
   }
 }
 
@@ -72,7 +74,9 @@ function putShape(k, x, y, z) {
     zz = lzz / stretch;
   const round = Math.min(Math.max(0, shape[k + 5]) * .5, size * .45);
   let d, gx, gy, gz;
-  if (type === 0 || type === 3) {
+  if (type > 7) {
+    [d, gx, gy, gz] = solid(type, lx, ly, zz, size, shape[k + 16]);
+  } else if (type === 0 || type === 3) {
     const vertical = type === 0,
       radial = Math.max(vertical ? Math.hypot(lx, zz) : Math.hypot(lx, ly), EPS),
       a = radial - size,

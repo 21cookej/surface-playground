@@ -203,6 +203,7 @@ function packScene(c) {
     rotationA[at + 3] = Math.sin(o.rotationY || 0);
     rotationB[at] = Math.cos(rz);
     rotationB[at + 1] = Math.sin(rz);
+    rotationB[at + 2] = o.w || 0;
     colors[at] = parseInt(hex.slice(0, 2), 16) / 255;
     colors[at + 1] = parseInt(hex.slice(2, 4), 16) / 255;
     colors[at + 2] = parseInt(hex.slice(4, 6), 16) / 255;
@@ -426,7 +427,25 @@ function advance(amount, side) {
     n
   };
   distance += Math.abs(amount);
+  if (setSlices()) {
+    sceneDataRevision = -1;
+    const old = avatar.n;
+    avatar.p = project(avatar.p, config, 30);
+    avatar.n = normal(avatar.p, config);
+    avatar.v = transport(avatar.v, old, avatar.n);
+  }
   dirty = true;
+}
+
+// The 4D cube's slice height follows the distance travelled.
+function setSlices() {
+  let found = false;
+  for (const o of config.shapes)
+    if (o.type === 'tesseract') {
+      o.w = o.size * 1.1 * Math.sin(distance * .4);
+      found = true;
+    }
+  return found;
 }
 
 function move(dt) {
@@ -479,6 +498,8 @@ $('info').onclick = () => {
 $('close-info').onclick = () => $('about').close();
 
 function reset(onShape = false) {
+  distance = 0;
+  setSlices();
   avatar = spawn(config, onShape, selected);
   orbit = 0;
   distance = 0;
@@ -524,7 +545,12 @@ function syncControls() {
       plane: 'Flat plane',
       cube: 'Cube',
       sphere: 'Sphere',
-      cylinder: 'Cylinder'
+      cylinder: 'Cylinder',
+      pentagon: 'Pentagon, 90° corners',
+      hexagon: 'Hexagon, 90° corners',
+      octagon: 'Octagon, 90° corners',
+      triangle: 'Triangle, 90° corners',
+      tesseract: '4D cube slice'
     };
   syncLimitsToControls();
   $('shape-editor').hidden = false;
@@ -682,6 +708,7 @@ $('selection').onchange = () => {
 };
 
 function geometryChanged() {
+  setSlices();
   markInteraction();
   revision++;
   dirty = true;
@@ -766,8 +793,8 @@ document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
     rotationY: Math.acos(Math.max(-1, Math.min(1, n[2]))),
     rotationZ: Math.atan2(n[1], n[0]),
     size: 2.6,
-    strength: 1.25,
-    blend: 1.2
+    strength: SHAPE_TYPES.indexOf(b.dataset.add) > 7 ? 1 : 1.25,
+    blend: SHAPE_TYPES.indexOf(b.dataset.add) > 7 ? .4 : 1.2
   });
   selected = config.shapes.length - 1;
   geometryChanged();
