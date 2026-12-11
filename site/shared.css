@@ -1,0 +1,10 @@
+header{position:fixed;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:18px 24px;background:linear-gradient(#e9efede0,#e9efed00);border:0;box-shadow:none;color:#25342f}
+header .identity strong{font-size:22px}header .subtitle{display:block;font-size:11px;letter-spacing:2px}
+header .view-switch{display:flex;gap:2px;padding:4px;margin:0;border-radius:7px;background:#eaf0eddc}
+header .view-switch button{border:0;font-size:14px}header .view-switch button[aria-pressed=true]{background:#34463d;color:#fff}
+header .header-actions{display:flex;gap:8px}
+header .header-actions a,header .header-actions button{font-size:14px;padding:8px 12px;border-radius:6px;border:1px solid #33443c30;background:#eef2ee;color:#25342f;text-decoration:none;width:auto;height:auto}
+body #controls:not(#panel *),body #panel{position:fixed;left:24px;top:170px;width:280px;max-height:calc(100dvh - 240px);overflow:auto;background:#f3f6f0ed;border:1px solid #fff;border-radius:10px;color:#25342f}
+body #controls[hidden],body #panel[hidden]{display:none}
+dialog.limits{max-height:85vh;width:min(520px,94vw);border:0;border-radius:10px}
+dialog.limits .row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:6px;margin:6px 0;font-size:13px;align-items:center}dialog.limits input{width:100%;min-width:0}

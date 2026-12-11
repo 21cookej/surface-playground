@@ -630,9 +630,9 @@ function applySettings() {
   limits.blendMin = boundedNumber('limit-blend-min', limits.blendMin, .001, 1e6);
   limits.blendMax = Math.max(limits.blendMin, boundedNumber('limit-blend-max', limits.blendMax,
     .001, 1e6));
-  limits.viewMin = boundedNumber('limit-view-min', limits.viewMin, 4, 16);
+  limits.viewMin = boundedNumber('limit-view-min', limits.viewMin, 4, 200);
   limits.viewMax = Math.max(limits.viewMin, boundedNumber('limit-view-max', limits.viewMax, 4,
-    16));
+    200));
   config.shapes = config.shapes.slice(0, limits.maxShapes);
   for (const o of config.shapes) {
     o.x = Math.max(-limits.position, Math.min(limits.position, o.x));
@@ -663,7 +663,7 @@ $('scene').onchange = () => {
   if (previous) {
     config = structuredClone(previous.config);
     selected = previous.selected;
-    zoom = Math.max(4, Math.min(16, previous.zoom));
+    zoom = Math.max(4, Math.min(limits.viewMax, previous.zoom));
   } else {
     config = defaults();
     config.mode = mode;
