@@ -16,7 +16,8 @@ import {
   MAX_OBJECTS,
   rotationAngles,
   rotationMatrix,
-  rotateVector
+  rotateVector,
+  floorY
 } from './math.js';
 import {
   vertex,
@@ -165,6 +166,10 @@ function draw(r, view) {
       ['fov', +$('fov').value * Math.PI / 180],
       ['rayStep', quality[+$('quality').value].step],
       ['range', 22],
+      ['tube', config.tube ?? 1.3],
+      ['ring', config.ring ?? 2.8],
+      ['separation', config.separation ?? 2.5],
+      ['floorLevel', floorY(config)],
       ['slice', $('follow').checked ? state.p[1] : +$('slice').value],
       ['rotation', +$('rotation').value * Math.PI / 180],
       ['orbit', orbit],
@@ -189,6 +194,7 @@ function draw(r, view) {
   U('objectRotations[0]', 'uniformMatrix4fv', false, objectRotations);
   config.objects.forEach((o, i) => ops[i] = o.negative ? 1 : 0);
   U('operations[0]', 'uniform1fv', ops);
+  U('stretches[0]', 'uniform1fv', new Float32Array(6).map((_, i) => Math.max(.05, config.objects[i]?.stretch ?? 1)));
   gl.drawArrays(gl.TRIANGLES, 0, 6);
   if (r.copyContext) {
     r.copyContext.drawImage(renderers[0].canvas, 0, renderers[0].canvas.height - canvas.height, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
@@ -207,12 +213,40 @@ function select() {
   const o = config.objects[selection];
   ['x', 'y', 'z', 'w'].forEach((id, i) => $(id).value = o.p[i].toFixed(2));
   for (const id of ['radius', 'major', 'blend']) $(id).value = o[id];
+  $('stretch').value = o.stretch ?? 1;
   const a=rotationAngles(o),ids=['angleXY','angleXZ','angle','angleYZ','angleYW','angleZW'];
   ids.forEach((id,i)=>$(id).value=(a[i]*180/Math.PI).toFixed(2));
   $('tint').value = o.color;
   $('major').disabled = o.type !== 2 && o.type !== 4;
   $('operation').value = o.negative ? 'negative' : 'additive';
 }
+
+// Settings of the base space itself: which ones apply to which world.
+const SPACE = { radius: [3, [1, 2, 4]], blend: [.8, [4]], separation: [2.5, [4]], tube: [1.3, [3]], ring: [2.8, [3]] };
+function syncSpace() {
+  $('space').hidden = config.mode === 0;
+  for (const [key, [fallback, modes]] of Object.entries(SPACE)) {
+    $('space-' + key).value = config[key] ?? fallback;
+    $('space-' + key).disabled = !modes.includes(config.mode);
+    $('space-' + key + '-row').hidden = !modes.includes(config.mode);
+  }
+}
+function editSpace() {
+  for (const key of Object.keys(SPACE)) {
+    const e = $('space-' + key), v = parseFloat(e.value);
+    if (!e.disabled && Number.isFinite(v)) config[key] = Math.max(+e.min, Math.min(+e.max, v));
+  }
+  // A torus needs its ring wider than its tube.
+  if (config.mode === 3) config.ring = Math.max(config.ring ?? 2.8, (config.tube ?? 1.3) + .2);
+  syncSpace();
+  state.p = project(state.p, config);
+  if (Math.abs(field(state.p, config).d) > 1e-4) reset();
+  else {
+    state.axes = frame(state.p, state.axes, config);
+    settle();
+  }
+}
+for (const key of Object.keys(SPACE)) $('space-' + key).onchange = editSpace;
 
 function reset() {
   state = spawn(config);
@@ -246,6 +280,7 @@ $('scene').onchange = () => {
   selection = 0;
   reset();
   select();
+  syncSpace();
 };
 $('object').onchange = () => {
   selection = +$('object').value;
@@ -285,7 +320,7 @@ function edit() {
     const v = parseFloat($(id).value);
     if (Number.isFinite(v)) o.p[i] = Math.max(+($(id).min || -10000), Math.min(+($(id).max || 10000), v));
   }
-  for (const id of ['radius', 'major', 'blend']) {
+  for (const id of ['radius', 'major', 'blend', 'stretch']) {
     const v = parseFloat($(id).value);
     if (Number.isFinite(v)) o[id] = Math.max(+$(id).min, Math.min(+$(id).max, v));
   }
@@ -300,7 +335,7 @@ function edit() {
   settle();
   dirty = true;
 }
-for (const id of ['x', 'y', 'z', 'w', 'radius', 'major', 'blend', 'angleXY', 'angleXZ', 'angle', 'angleYZ', 'angleYW', 'angleZW', 'tint', 'operation']) $(id).onchange = edit;
+for (const id of ['x', 'y', 'z', 'w', 'radius', 'major', 'blend', 'stretch', 'angleXY', 'angleXZ', 'angle', 'angleYZ', 'angleYW', 'angleZW', 'tint', 'operation']) $(id).onchange = edit;
 $('remove').onclick = () => {
   if (selection < 0) return;
   config.objects.splice(selection, 1);
@@ -428,6 +463,7 @@ try {
   });
   addEventListener('resize', resize);
   select();
+  syncSpace();
   settle();
   resize(true);
   refineAfter=performance.now()+120;

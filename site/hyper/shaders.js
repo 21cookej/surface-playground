@@ -11,6 +11,7 @@ uniform int wrappedSky;
 uniform int mode,count,view,colorMode,observerFollow;
 uniform float radius,baseBlend,fov,rayStep,range,slice,rotation,orbit,elevation,observerDistance;
 uniform vec4 centers[6],specs[6],tints[6];
+uniform float tube,ring,separation,floorLevel,stretches[6];
 uniform float operations[6],rotationActive[6];
 uniform mat4 objectRotations[6];
 struct Sample {float d;vec4 g;};
@@ -30,9 +31,9 @@ Sample primitive(vec4 p,float type,float r,float R,float soft){
 }
 Sample field(vec4 p){
  Sample a=Sample(p.w,vec4(0.,0.,0.,1.));
- if(mode>0&&mode<4)a=primitive(p,float(mode-1),mode==3?1.3:radius,2.8,0.);
+ if(mode>0&&mode<4)a=primitive(p,float(mode-1),mode==3?tube:radius,ring,0.);
  if(mode==4){
-  float rr=max(length(p.xyz),.00001);Sample sheet=Sample(abs(p.w)-2.5,vec4(0.,0.,0.,p.w<0.?-1.:1.)),neck=Sample(radius-rr,vec4(-p.xyz/rr,0.));
+  float rr=max(length(p.xyz),.00001);Sample sheet=Sample(abs(p.w)-separation,vec4(0.,0.,0.,p.w<0.?-1.:1.)),neck=Sample(radius-rr,vec4(-p.xyz/rr,0.));
   float k=max(.05,baseBlend),h=clamp(.5+.5*(sheet.d-neck.d)/k,0.,1.);
   a=Sample(mix(neck.d,sheet.d,h)+k*h*(1.-h),mix(neck.g,sheet.g,h));
  }
@@ -40,7 +41,9 @@ Sample field(vec4 p){
   if(i>=count)break;
   vec4 q=p-centers[i];
   if(rotationActive[i]>.5){mat4 m=objectRotations[i];q=vec4(dot(m[0],q),dot(m[1],q),dot(m[2],q),dot(m[3],q));}
+  float st=stretches[i],sm=min(1.,st);q.y/=st;
   Sample b=primitive(q,specs[i].x,specs[i].y,specs[i].z,specs[i].w);
+  b.g.y/=st;b.d*=sm;b.g*=sm;
   if(rotationActive[i]>.5)b.g=objectRotations[i]*b.g;
   if(operations[i]>.5)a=Sample(-a.d,-a.g);
   float k=specs[i].w,h=clamp(.5+.5*(b.d-a.d)/k,0.,1.);
@@ -76,7 +79,7 @@ vec3 sky(vec4 v){return mix(vec3(.76,.83,.84),vec3(.29,.43,.52),clamp(v.y*.65+.4
 vec4 slicePoint(vec3 p){vec4 q=vec4(p.x,slice,p.z,p.y);float c=cos(rotation),s=sin(rotation);q.xw=mat2(c,-s,s,c)*q.xw;return q;}
 void main(){vec2 xy=uv*vec2(resolution.x/resolution.y,1.);vec3 col;
  if(view==0){
-  vec4 p=player,v=normalize(forward+tan(fov*.5)*(right*xy.x+up*xy.y));float travel=0.,floorY=mode==3?-.7:-1.45;col=sky(v);bool hit=false;bool allowFloor=wrappedSky==1||dot(v,groundUp)<=0.;vec4 nOld=normal(p);
+  vec4 p=player,v=normalize(forward+tan(fov*.5)*(right*xy.x+up*xy.y));float travel=0.,floorY=floorLevel;col=sky(v);bool hit=false;bool allowFloor=wrappedSky==1||dot(v,groundUp)<=0.;vec4 nOld=normal(p);
   if(allowFloor)for(int i=0;i<224;i++){
    if(travel>range)break;
    vec4 old=p;float ds=rayStep;vec4 q=p,n=nOld;bool accepted=false;

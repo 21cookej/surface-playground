@@ -114,14 +114,19 @@ export function field(p, c) {
   else if (c.mode === 4) {
     // Far away: W = +/-2.5. Near the origin a spherical neck joins both spaces.
     const rr=Math.max(Math.hypot(p[0],p[1],p[2]),1e-9),
-      sheet={d:Math.abs(p[3])-2.5,g:[0,0,0,Math.sign(p[3])||1]},
+      sheet={d:Math.abs(p[3])-(c.separation??2.5),g:[0,0,0,Math.sign(p[3])||1]},
       neck={d:c.radius-rr,g:[-p[0]/rr,-p[1]/rr,-p[2]/rr,0]},
       k=Math.max(.05,c.blend),h=Math.max(0,Math.min(1,.5+.5*(sheet.d-neck.d)/k));
     a={d:neck.d*(1-h)+sheet.d*h+k*h*(1-h),g:add(scale(neck.g,1-h),scale(sheet.g,h))};
-  } else a = primitive(p, c.mode - 1, c.mode === 3 ? 1.3 : c.radius, 2.8);
+  } else a = primitive(p, c.mode - 1, c.mode === 3 ? c.tube ?? 1.3 : c.radius, c.ring ?? 2.8);
   for (const o of c.objects) {
     const q = inverseRotateVector(o, add(p, scale(o.p, -1)));
+    const s = Math.max(.05, o.stretch ?? 1), m = Math.min(1, s);
+    q[1] /= s;
     const b = primitive(q, o.type, o.radius, o.major, o.blend);
+    b.g[1] /= s;
+    b.d *= m;
+    b.g = scale(b.g, m);
     b.g = rotateVector(o, b.g);
     if (o.negative) {
       a = {
@@ -171,7 +176,7 @@ export function frame(p, axes, c) {
   return out;
 }
 export function spawn(c) {
-  const start=c.mode===0?[.8,0,-7.5,0]:c.mode===3?[4.1,0,0,0]:c.mode===4?[0,0,-c.radius-3,2.5]:[c.radius,0,0,0];
+  const start=c.mode===0?[.8,0,-7.5,0]:c.mode===3?[(c.ring??2.8)+(c.tube??1.3),0,0,0]:c.mode===4?[0,0,-c.radius-3,c.separation??2.5]:[c.radius,0,0,0];
   const p = project(start, c);
   return {
     p,
@@ -232,7 +237,7 @@ export function curvature(p, c) {
 
 // Walking intersects the 3-manifold with an eye-height plane. All four
 // coordinates still participate; W remains free to follow the curved passage.
-export const floorY = c => c.mode === 3 ? -.7 : -1.45;
+export const floorY = c => c.mode === 3 ? -(c.tube ?? 1.3) * .54 : -1.45;
 export function grounded(p, c, height = .6) {
   let q = [...p];
   const y = floorY(c) + height;
