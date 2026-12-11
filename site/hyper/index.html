@@ -8,33 +8,14 @@
   </title>
   <meta content="Explore three-dimensional space curved through a fourth spatial dimension." name="description"/>
   <link href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%233a9ded'/%3E%3Cellipse cx='16' cy='16' rx='6' ry='12' fill='none' stroke='%23ff8619' stroke-width='3'/%3E%3C/svg%3E" rel="icon"/>
-  <link href="style.css" rel="stylesheet"/>
+  <link href="style.css" rel="stylesheet"/><link href="../shared.css" rel="stylesheet"/>
  </head>
  <body>
   <canvas aria-label="First-person view inside a three-dimensional curved space" id="world">
   </canvas>
-  <header>
-   <a class="brand" href="../index.html">
-    surface
-    <span>
-     /
-    </span>
-   </a>
-   <span class="dimension">
-    3D SPACE · 4D GEOMETRY
-   </span>
-   <nav>
-    <button aria-pressed="true" id="inside">
-     Inside view
-    </button>
-    <button aria-pressed="false" id="outside">
-     4D slice
-    </button>
-   </nav>
-   <a class="old" href="../index.html">
-    2D version ↗
-   </a>
-  </header>
+  <header><div class="identity"><strong>surface /</strong><span class="subtitle">3D SPACE · 4D GEOMETRY</span></div>
+<div class="view-switch" role="group"><button aria-pressed="true" id="inside">Inside view</button><button aria-pressed="false" id="outside">4D slice</button></div>
+<div class="header-actions"><a href="../index.html">2D / 3D</a><a href="../curved/index.html">Curved worlds</a><button id="settings">Settings</button></div></header>
   <section class="caption">
    <strong id="view-title">
     ONE DIMENSION HIGHER
@@ -138,19 +119,19 @@
       <div class="numbers">
        <label>
         X
-        <input id="x" step=".1" type="number"/>
+        <input id="x" min="-10000" max="10000" step=".1" type="number"/>
        </label>
        <label>
         Y
-        <input id="y" step=".1" type="number"/>
+        <input id="y" min="-10000" max="10000" step=".1" type="number"/>
        </label>
        <label>
         Z
-        <input id="z" step=".1" type="number"/>
+        <input id="z" min="-10000" max="10000" step=".1" type="number"/>
        </label>
        <label>
         W · extra axis
-        <input id="w" step=".1" type="number"/>
+        <input id="w" min="-10000" max="10000" step=".1" type="number"/>
        </label>
        <label>
         Radius
@@ -231,10 +212,10 @@
      <label>
       Render quality
       <select id="quality">
-       <option value="0">
+       <option value="0" selected="">
         Fast
        </option>
-       <option selected="" value="1">
+       <option value="1">
         Balanced
        </option>
        <option value="2">
@@ -242,10 +223,7 @@
        </option>
       </select>
      </label>
-     <label class="check">
-      <input id="wrapped-sky" type="checkbox"/>
-      Show wrapped overhead blobs (off by default)
-     </label>
+     
     </details>
     <details id="slice-settings">
      <summary>
@@ -339,7 +317,7 @@
     Down
    </button>
   </div>
-  <script src="app.js" type="module">
+  <script src="../settings.js" type="module"></script><script src="app.js" type="module">
   </script>
   <button aria-label="Open controls" hidden="" id="show-controls">
    ☰ Controls

@@ -110,7 +110,7 @@ function cameraAxes() {
 
 function settle() {
   const height = Number($('eye-height').value);
-  $('eye-height').value = Number.isFinite(height) ? Math.max(.2, Math.min(2, height)) : .6;
+  $('eye-height').value = Number.isFinite(height) ? Math.max(+($('eye-height').min || .2), Math.min(+($('eye-height').max || 2), height)) : .6;
   if ($('ground-lock').checked) {
     const p = grounded(state.p, config, +$('eye-height').value);
     if (p) state = {
@@ -131,7 +131,7 @@ function interact(){refineAfter=performance.now()+150;if(!reducedResolution)resi
 function look(yaw, pitch) {
   interact();
   turn(state, yaw, 0);
-  $('pitch').value = Math.max(-80, Math.min(80, +$('pitch').value + pitch * 180 / Math.PI));
+  $('pitch').value = Math.max(+($('pitch').min || -80), Math.min(+($('pitch').max || 80), +$('pitch').value + pitch * 180 / Math.PI));
   dirty = true;
 }
 
@@ -156,7 +156,7 @@ function draw(r, view) {
       ['count', config.objects.length],
       ['view', view],
       ['colorMode', +$('colors').value],
-      ['wrappedSky', $('wrapped-sky').checked ? 1 : 0],
+      ['wrappedSky', 1],
       ['observerFollow', $('follow').checked ? 1 : 0]
     ]) U(n, 'uniform1i', v);
   for (const [n, v] of [
@@ -283,7 +283,7 @@ function edit() {
       ['w', 3]
     ]) {
     const v = parseFloat($(id).value);
-    if (Number.isFinite(v)) o.p[i] = Math.max(-10000, Math.min(10000, v));
+    if (Number.isFinite(v)) o.p[i] = Math.max(+($(id).min || -10000), Math.min(+($(id).max || 10000), v));
   }
   for (const id of ['radius', 'major', 'blend']) {
     const v = parseFloat($(id).value);
@@ -329,9 +329,6 @@ $('show-controls').onclick = () => {
   $('show-controls').hidden = true;
 };
 for (const id of ['ground-lock', 'eye-height', 'level-camera']) $(id).onchange = settle;
-$('wrapped-sky').onchange = () => {
-  dirty = true;
-};
 $('pitch').oninput = () => {
   dirty = true;
 };
