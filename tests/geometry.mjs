@@ -118,7 +118,7 @@ console.log('PASS torus handle joins stay constrained');
 // deliberately exercise all axes and both material operations, not just defaults.
 assert.ok(!SHAPE_TYPES.includes('spike'));
 assert.deepEqual(SHAPE_TYPES, ['handle', 'bump', 'bowl', 'ring', 'plane', 'cube', 'sphere',
-  'cylinder'
+  'cylinder', 'pentagon', 'hexagon', 'octagon', 'triangle', 'tesseract'
 ]);
 for (const type of SHAPE_TYPES) {
   for (const operation of ['additive', 'negative']) {
